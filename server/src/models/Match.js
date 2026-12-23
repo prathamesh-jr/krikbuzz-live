@@ -59,6 +59,16 @@ const matchSchema = new mongoose.Schema(
       default: 1,
       min: 1,
     },
+    legalBalls: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    target: {
+      type: Number,
+      default: null,
+      min: 1,
+    },
     score: {
       type: scoreSchema,
       default: () => ({}),
