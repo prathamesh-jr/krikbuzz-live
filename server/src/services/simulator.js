@@ -1,6 +1,8 @@
 import Ball from '../models/Ball.js';
 import Match from '../models/Match.js';
+import Prediction, { runsToBucket } from '../models/Prediction.js';
 import { broadcastBall } from '../ws/hub.js';
+import { generateBallCommentary } from './gemini.js';
 
 const SIM_INTERVAL_MS = 3000;
 
@@ -169,6 +171,31 @@ function createHttpError(statusCode, message) {
   return err;
 }
 
+async function scoreOverPredictions(matchId, innings, over) {
+  const overBalls = await Ball.find({ matchId, innings, over })
+    .select('runs extras')
+    .lean();
+
+  const actualRuns = overBalls.reduce(
+    (sum, b) => sum + (b.runs || 0) + (b.extras?.runs || 0),
+    0
+  );
+  const winningBucket = runsToBucket(actualRuns);
+
+  const filterBase = { matchId, innings, over, scored: false };
+
+  await Prediction.updateMany(
+    { ...filterBase, bucket: winningBucket },
+    { $set: { scored: true, pointsAwarded: 10, actualRuns } }
+  );
+  await Prediction.updateMany(
+    { ...filterBase, bucket: { $ne: winningBucket } },
+    { $set: { scored: true, pointsAwarded: 0, actualRuns } }
+  );
+
+  return { actualRuns, winningBucket };
+}
+
 async function generateAndPersistBall(matchId) {
   const match = await Match.findOne({ matchId });
   if (!match) {
@@ -198,7 +225,19 @@ async function generateAndPersistBall(matchId) {
   const delivery = buildDelivery(rollOutcome(), batter, bowler);
   const totalRuns = delivery.runs + delivery.extras.runs;
 
-  const ballDoc = await Ball.create({
+  const nextLegalBalls = delivery.isLegal ? prevLegalBalls + 1 : prevLegalBalls;
+  const matchSnapshot = {
+    innings,
+    target: match.target,
+    score: {
+      runs: match.score.runs + totalRuns,
+      wickets: match.score.wickets + (delivery.isWicket ? 1 : 0),
+      overs: Math.floor(nextLegalBalls / 6),
+      balls: nextLegalBalls % 6,
+    },
+  };
+
+  const ballDraft = {
     matchId,
     seq,
     innings,
@@ -211,7 +250,11 @@ async function generateAndPersistBall(matchId) {
     batter,
     bowler,
     commentary: delivery.commentary,
-  });
+  };
+
+  ballDraft.commentary = await generateBallCommentary(ballDraft, matchSnapshot);
+
+  const ballDoc = await Ball.create(ballDraft);
 
   if (match.status === 'upcoming') {
     match.status = 'live';
@@ -223,10 +266,15 @@ async function generateAndPersistBall(matchId) {
   }
 
   if (delivery.isLegal) {
-    match.legalBalls = prevLegalBalls + 1;
+    match.legalBalls = nextLegalBalls;
   }
   match.score.overs = Math.floor(match.legalBalls / 6);
   match.score.balls = match.legalBalls % 6;
+
+  const overCompleted = delivery.isLegal && match.legalBalls % 6 === 0;
+  if (overCompleted) {
+    await scoreOverPredictions(matchId, innings, over);
+  }
 
   const maxBalls = match.oversLimit * 6;
   if (

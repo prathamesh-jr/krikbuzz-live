@@ -1,5 +1,14 @@
 import mongoose from 'mongoose';
 
+export const PREDICTION_BUCKETS = ['0-5', '6-10', '11-15', '16+'];
+
+export function runsToBucket(totalRuns) {
+  if (totalRuns <= 5) return '0-5';
+  if (totalRuns <= 10) return '6-10';
+  if (totalRuns <= 15) return '11-15';
+  return '16+';
+}
+
 const predictionSchema = new mongoose.Schema(
   {
     matchId: {
@@ -23,24 +32,22 @@ const predictionSchema = new mongoose.Schema(
       required: true,
       min: 0,
     },
-    predictedRuns: {
-      type: Number,
+    bucket: {
+      type: String,
+      enum: PREDICTION_BUCKETS,
       required: true,
-      min: 0,
-    },
-    predictedWicket: {
-      type: Boolean,
-      default: false,
     },
     actualRuns: {
       type: Number,
       default: null,
+      min: 0,
     },
-    points: {
+    pointsAwarded: {
       type: Number,
       default: 0,
+      min: 0,
     },
-    resolved: {
+    scored: {
       type: Boolean,
       default: false,
     },

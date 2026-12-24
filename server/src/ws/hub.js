@@ -50,6 +50,22 @@ export function broadcastBall(matchId, ballDoc) {
   }
 }
 
+export function broadcastChat(matchId, chatDoc) {
+  const set = rooms.get(matchId);
+  if (!set || set.size === 0) return;
+
+  const payload =
+    chatDoc && typeof chatDoc.toObject === 'function'
+      ? chatDoc.toObject()
+      : chatDoc;
+  const message = JSON.stringify({ type: 'chat', ...payload });
+
+  for (const client of set) {
+    if (client.ws.readyState !== WebSocket.OPEN) continue;
+    client.ws.send(message);
+  }
+}
+
 function parseConnectionParams(reqUrl = '') {
   const url = new URL(reqUrl, 'http://localhost');
   const matchId = (url.searchParams.get('matchId') || '').trim();
