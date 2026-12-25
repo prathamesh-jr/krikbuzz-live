@@ -7,6 +7,30 @@ import { broadcastChat } from '../ws/hub.js';
 
 const router = Router();
 
+const RATE_LIMIT_MAX = 5;
+const RATE_LIMIT_WINDOW_MS = 10_000;
+const userMessageTimestamps = new Map();
+
+function checkChatRateLimit(userId) {
+  const now = Date.now();
+  const prev = userMessageTimestamps.get(userId) || [];
+  const recent = prev.filter((ts) => now - ts < RATE_LIMIT_WINDOW_MS);
+
+  if (recent.length >= RATE_LIMIT_MAX) {
+    const oldest = recent[0];
+    const retryAfterSec = Math.max(
+      1,
+      Math.ceil((RATE_LIMIT_WINDOW_MS - (now - oldest)) / 1000)
+    );
+    userMessageTimestamps.set(userId, recent);
+    return { allowed: false, retryAfterSec };
+  }
+
+  recent.push(now);
+  userMessageTimestamps.set(userId, recent);
+  return { allowed: true, retryAfterSec: 0 };
+}
+
 router.get('/:id/chat', async (req, res, next) => {
   try {
     const matchId = req.params.id.trim();
@@ -46,9 +70,17 @@ router.post('/:id/chat', authenticate, async (req, res, next) => {
       return res.status(404).json({ error: `Match '${matchId}' not found.` });
     }
 
+    const rate = checkChatRateLimit(req.user.userId);
+    if (!rate.allowed) {
+      res.set('Retry-After', String(rate.retryAfterSec));
+      return res.status(429).json({
+        error: `Rate limit exceeded: max ${RATE_LIMIT_MAX} messages per 10 seconds. Try again in ${rate.retryAfterSec}s.`,
+      });
+    }
+
     const moderation = await moderateChatMessage(text);
     if (!moderation.allowed) {
-      return res.status(400).json({
+      return res.status(422).json({
         error: moderation.reason || 'Message rejected by moderation.',
       });
     }

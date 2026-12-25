@@ -9,6 +9,25 @@ export function runsToBucket(totalRuns) {
   return '16+';
 }
 
+export function getPredictionPoints(predictedBucket, winningBucket) {
+  const predIdx = PREDICTION_BUCKETS.indexOf(predictedBucket);
+  const winIdx = PREDICTION_BUCKETS.indexOf(winningBucket);
+  if (predIdx === -1 || winIdx === -1) return 0;
+  const diff = Math.abs(predIdx - winIdx);
+  if (diff === 0) return 10;
+  if (diff === 1) return 3;
+  return 0;
+}
+
+export function getAdjacentBuckets(bucket) {
+  const idx = PREDICTION_BUCKETS.indexOf(bucket);
+  if (idx === -1) return [];
+  const adj = [];
+  if (idx > 0) adj.push(PREDICTION_BUCKETS[idx - 1]);
+  if (idx < PREDICTION_BUCKETS.length - 1) adj.push(PREDICTION_BUCKETS[idx + 1]);
+  return adj;
+}
+
 const predictionSchema = new mongoose.Schema(
   {
     matchId: {

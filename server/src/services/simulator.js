@@ -1,7 +1,14 @@
 import Ball from '../models/Ball.js';
 import Match from '../models/Match.js';
-import Prediction, { runsToBucket } from '../models/Prediction.js';
-import { broadcastBall } from '../ws/hub.js';
+import Prediction, {
+  getAdjacentBuckets,
+  runsToBucket,
+} from '../models/Prediction.js';
+import {
+  broadcastBall,
+  broadcastCommentary,
+  broadcastEvent,
+} from '../ws/hub.js';
 import { generateBallCommentary } from './gemini.js';
 
 const SIM_INTERVAL_MS = 3000;
@@ -181,19 +188,53 @@ async function scoreOverPredictions(matchId, innings, over) {
     0
   );
   const winningBucket = runsToBucket(actualRuns);
+  const adjacentBuckets = getAdjacentBuckets(winningBucket);
 
   const filterBase = { matchId, innings, over, scored: false };
 
+  // 10 points for exact bucket match
   await Prediction.updateMany(
     { ...filterBase, bucket: winningBucket },
     { $set: { scored: true, pointsAwarded: 10, actualRuns } }
   );
+
+  // 3 points for immediately adjacent bucket
+  if (adjacentBuckets.length > 0) {
+    await Prediction.updateMany(
+      { ...filterBase, bucket: { $in: adjacentBuckets } },
+      { $set: { scored: true, pointsAwarded: 3, actualRuns } }
+    );
+  }
+
+  // 0 points for all other buckets
   await Prediction.updateMany(
-    { ...filterBase, bucket: { $ne: winningBucket } },
+    {
+      ...filterBase,
+      bucket: { $nin: [winningBucket, ...adjacentBuckets] },
+    },
     { $set: { scored: true, pointsAwarded: 0, actualRuns } }
   );
 
-  return { actualRuns, winningBucket };
+  return { actualRuns, winningBucket, adjacentBuckets };
+}
+
+function enrichBallCommentaryAsync(matchId, ballObj, matchSnapshot) {
+  const fallback = ballObj.commentary;
+
+  generateBallCommentary(ballObj, matchSnapshot)
+    .then(async (aiCommentary) => {
+      if (!aiCommentary || aiCommentary === fallback) return;
+      await Ball.updateOne(
+        { matchId, seq: ballObj.seq },
+        { $set: { commentary: aiCommentary } }
+      );
+      broadcastCommentary(matchId, ballObj.seq, aiCommentary);
+    })
+    .catch((err) => {
+      console.warn(
+        `[gemini] Async commentary failed for ${matchId}#${ballObj.seq}: ${err.message}`
+      );
+    });
 }
 
 async function generateAndPersistBall(matchId) {
@@ -252,8 +293,6 @@ async function generateAndPersistBall(matchId) {
     commentary: delivery.commentary,
   };
 
-  ballDraft.commentary = await generateBallCommentary(ballDraft, matchSnapshot);
-
   const ballDoc = await Ball.create(ballDraft);
 
   if (match.status === 'upcoming') {
@@ -271,9 +310,10 @@ async function generateAndPersistBall(matchId) {
   match.score.overs = Math.floor(match.legalBalls / 6);
   match.score.balls = match.legalBalls % 6;
 
+  let overSummary = null;
   const overCompleted = delivery.isLegal && match.legalBalls % 6 === 0;
   if (overCompleted) {
-    await scoreOverPredictions(matchId, innings, over);
+    overSummary = await scoreOverPredictions(matchId, innings, over);
   }
 
   const maxBalls = match.oversLimit * 6;
@@ -296,9 +336,25 @@ async function generateAndPersistBall(matchId) {
   }
 
   await match.save();
-  broadcastBall(matchId, ballDoc);
 
-  return { ball: ballDoc.toObject(), match: match.toObject() };
+  const ballObj = ballDoc.toObject();
+  // Broadcast immediately so AI commentary NEVER blocks the live feed (<1s fan-out)
+  broadcastBall(matchId, ballObj);
+
+  if (overSummary) {
+    broadcastEvent(matchId, {
+      type: 'leaderboard_update',
+      matchId,
+      innings,
+      over,
+      ...overSummary,
+    });
+  }
+
+  // Generate AI commentary strictly from ball data in the background
+  enrichBallCommentaryAsync(matchId, ballObj, matchSnapshot);
+
+  return { ball: ballObj, match: match.toObject() };
 }
 
 export function emitSingleBall(matchId) {

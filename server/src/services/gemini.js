@@ -1,7 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
 
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
-const GEMINI_TIMEOUT_MS = 4000;
+const GEMINI_TIMEOUT_MS = 4500;
 
 const LOCAL_BLOCK_PATTERNS = [
   /\b(idiot|stupid|moron|loser|shut up|dumbass|asshole|bastard|fuck|shit|bitch)\b/i,
@@ -75,10 +75,11 @@ export async function generateBallCommentary(ball, matchState) {
       : '';
 
   const prompt = [
-    'Write ONE short, energetic live cricket commentary sentence (max 22 words, no hashtags, no emojis, no quotes).',
-    `Delivery: ${ball.over}.${ball.ballInOver} | ${ball.bowler} to ${ball.batter}`,
+    'Write ONE short, energetic live cricket commentary sentence (max 20 words, no hashtags, no emojis, no quotes).',
+    'STRICT RULE: Use ONLY the facts provided below. Do NOT invent any other player names, wicketkeepers, fielders, or details not listed.',
+    `Delivery: ${ball.over}.${ball.ballInOver} | Bowler: ${ball.bowler} | Batter: ${ball.batter}`,
     `Outcome: ${ball.runs} bat runs, ${extrasLabel}, ${wicketLabel}`,
-    `Match state: Innings ${matchState.innings}, score ${scoreLine}${targetInfo}.`,
+    `Score after ball: Innings ${matchState.innings}, ${scoreLine}${targetInfo}.`,
   ].join('\n');
 
   try {
@@ -87,7 +88,7 @@ export async function generateBallCommentary(ball, matchState) {
         model: GEMINI_MODEL,
         contents: prompt,
         config: {
-          temperature: 0.7,
+          temperature: 0.6,
           maxOutputTokens: 60,
         },
       }),
@@ -153,5 +154,52 @@ export async function moderateChatMessage(text) {
   } catch (err) {
     console.warn(`[gemini] Moderation fallback used: ${err.message}`);
     return localModerationFallback(input);
+  }
+}
+
+export async function answerMatchQuestion(question, facts, fallbackFn) {
+  const ai = getClient();
+  if (!ai) {
+    return fallbackFn(question, facts);
+  }
+
+  const prompt = [
+    'You are a strictly grounded cricket match analyst for "Ask the match".',
+    'Answer the user question using ONLY the JSON match data provided below.',
+    'NEVER invent any number, player, team stat, weather, crowd size, injury, or outside cricket history.',
+    'If the question cannot be answered strictly from the JSON data, set "answered": false and explain briefly that the stored match data does not contain that information.',
+    'Respond ONLY with JSON: {"answered": boolean, "answer": "concise factual answer in 1-2 sentences"}.',
+    `Match data JSON: ${JSON.stringify(facts)}`,
+    `Question: ${JSON.stringify(question)}`,
+  ].join('\n');
+
+  try {
+    const response = await withTimeout(
+      ai.models.generateContent({
+        model: GEMINI_MODEL,
+        contents: prompt,
+        config: {
+          temperature: 0,
+          maxOutputTokens: 160,
+          responseMimeType: 'application/json',
+        },
+      }),
+      GEMINI_TIMEOUT_MS
+    );
+
+    const raw = (response?.text || '').trim();
+    const parsed = JSON.parse(raw);
+    if (typeof parsed?.answered === 'boolean' && typeof parsed?.answer === 'string' && parsed.answer.trim()) {
+      return {
+        answered: parsed.answered,
+        answer: parsed.answer.trim(),
+        source: 'ai',
+      };
+    }
+
+    return fallbackFn(question, facts);
+  } catch (err) {
+    console.warn(`[gemini] Ask-the-match fallback used: ${err.message}`);
+    return fallbackFn(question, facts);
   }
 }

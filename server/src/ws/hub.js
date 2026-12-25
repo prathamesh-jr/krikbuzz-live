@@ -66,6 +66,27 @@ export function broadcastChat(matchId, chatDoc) {
   }
 }
 
+export function broadcastEvent(matchId, eventPayload) {
+  const set = rooms.get(matchId);
+  if (!set || set.size === 0) return;
+
+  const message = JSON.stringify(eventPayload);
+
+  for (const client of set) {
+    if (client.ws.readyState !== WebSocket.OPEN) continue;
+    client.ws.send(message);
+  }
+}
+
+export function broadcastCommentary(matchId, seq, commentary) {
+  broadcastEvent(matchId, {
+    type: 'commentary',
+    matchId,
+    seq,
+    commentary,
+  });
+}
+
 function parseConnectionParams(reqUrl = '') {
   const url = new URL(reqUrl, 'http://localhost');
   const matchId = (url.searchParams.get('matchId') || '').trim();
