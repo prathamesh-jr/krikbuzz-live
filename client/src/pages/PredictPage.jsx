@@ -74,7 +74,7 @@ export function PredictPage({
               {match.teamA?.shortName} vs
               <TeamFlag shortName={match.teamB?.shortName} size="sm" />
               {match.teamB?.shortName} •{' '}
-              <strong style={{ color: '#93c5fd' }}>+10 exact • +3 next</strong>
+              <strong style={{ color: '#fde047' }}>+10 exact • +3 next</strong>
             </p>
           </div>
           {user && (

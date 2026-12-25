@@ -2276,3 +2276,636 @@ button {
   font-size: 11px;
   color: var(--text-secondary);
 }
+
+/* ---------- PWA Offline Banner, Voice Mic, Wicket Alerts, G2 Summary ---------- */
+.offline-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: var(--amber-soft);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  color: #fde68a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.action-pill-link.alerts-on {
+  border-color: rgba(79, 140, 255, 0.55);
+  background: var(--accent-soft);
+  color: #93c5fd;
+}
+
+.mic-btn.listening {
+  background: var(--red-soft);
+  border-color: var(--red);
+  color: #fb7185;
+  animation: micPulse 1.2s infinite;
+}
+
+@keyframes micPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.65);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(244, 63, 94, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(244, 63, 94, 0);
+  }
+}
+
+.voice-toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.voice-toggle-pill.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: #93c5fd;
+}
+
+.voice-replay-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: #93c5fd;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.innings-summary-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.innings-summary-card {
+  padding: 16px;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(59, 130, 246, 0.24), transparent 52%),
+    linear-gradient(155deg, #0d2358, #0c1426);
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.summary-lead {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #f1f5ff;
+  line-height: 1.45;
+}
+
+.highlight-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.highlight-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  color: #dbeafe;
+  line-height: 1.4;
+}
+
+.highlight-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  background: rgba(79, 140, 255, 0.24);
+  border: 1px solid rgba(96, 165, 250, 0.45);
+  color: #bfdbfe;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 13px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   COLORFUL LIGHT THEME (DEFAULT) & DARK THEME TOGGLE
+   ========================================================================== */
+
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #f3f7ff;
+  --bg-deep: #e8f0fe;
+  --bg-surface: #eef4ff;
+  --bg-card: #ffffff;
+  --bg-card-2: #f1f6ff;
+  --bg-input: #f8fbff;
+  --border: rgba(30, 64, 175, 0.11);
+  --border-strong: rgba(30, 64, 175, 0.22);
+
+  --text: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+
+  --accent: #2563eb;
+  --accent-dark: #1d4ed8;
+  --accent-soft: rgba(37, 99, 235, 0.11);
+  --accent-glow: rgba(37, 99, 235, 0.28);
+
+  --green: #059669;
+  --green-soft: rgba(16, 185, 129, 0.14);
+  --blue: #0284c7;
+  --blue-soft: rgba(14, 165, 233, 0.14);
+  --amber: #d97706;
+  --amber-soft: rgba(245, 158, 11, 0.16);
+  --red: #e11d48;
+  --red-soft: rgba(244, 63, 94, 0.14);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #070d1b;
+  --bg-deep: #050914;
+  --bg-surface: #0c1426;
+  --bg-card: #10192d;
+  --bg-card-2: #16223b;
+  --bg-input: #0b1222;
+  --border: rgba(148, 179, 255, 0.12);
+  --border-strong: rgba(148, 179, 255, 0.22);
+
+  --text: #f8fbff;
+  --text-secondary: #98a9cb;
+  --text-muted: #64759b;
+
+  --accent: #4f8cff;
+  --accent-dark: #3471ea;
+  --accent-soft: rgba(79, 140, 255, 0.16);
+  --accent-glow: rgba(79, 140, 255, 0.4);
+
+  --green: #22c55e;
+  --green-soft: rgba(34, 197, 94, 0.16);
+  --blue: #38bdf8;
+  --blue-soft: rgba(56, 189, 248, 0.16);
+  --amber: #f59e0b;
+  --amber-soft: rgba(245, 158, 11, 0.16);
+  --red: #f43f5e;
+  --red-soft: rgba(244, 63, 94, 0.18);
+}
+
+body {
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* ---------- Light Theme Colorful Surfaces ---------- */
+:root[data-theme='light'] body {
+  background:
+    radial-gradient(ellipse 75% 42% at 8% -6%, rgba(56, 189, 248, 0.22), transparent 60%),
+    radial-gradient(ellipse 65% 40% at 95% 4%, rgba(16, 185, 129, 0.16), transparent 58%),
+    radial-gradient(ellipse 55% 35% at 50% 100%, rgba(251, 191, 36, 0.1), transparent 60%),
+    var(--bg);
+}
+
+:root[data-theme='light'] .top-bar {
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+}
+
+:root[data-theme='light'] .bottom-nav {
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.06);
+}
+
+:root[data-theme='light'] .bottom-nav-item.active,
+:root[data-theme='light'] .desktop-nav-link.active {
+  color: #1d4ed8;
+}
+
+:root[data-theme='light'] .desktop-nav-link:hover {
+  background: rgba(37, 99, 235, 0.07);
+}
+
+:root[data-theme='light'] .header-score-pill {
+  background: #f1f6ff;
+  border-color: rgba(37, 99, 235, 0.2);
+}
+
+:root[data-theme='light'] .brand-badge {
+  background: linear-gradient(135deg, #2563eb, #06b6d4);
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.28);
+}
+
+:root[data-theme='light'] .surface-card,
+:root[data-theme='light'] .fixture-row,
+:root[data-theme='light'] .comm-card,
+:root[data-theme='light'] .pred-card,
+:root[data-theme='light'] .lb-table,
+:root[data-theme='light'] .podium-slot,
+:root[data-theme='light'] .stat-tile,
+:root[data-theme='light'] .stat-mini-card,
+:root[data-theme='light'] .menu-list,
+:root[data-theme='light'] .chat-screen,
+:root[data-theme='light'] .auth-card,
+:root[data-theme='light'] .sb-recent-row {
+  box-shadow: 0 6px 22px rgba(30, 58, 138, 0.07);
+}
+
+:root[data-theme='light'] .greeting-avatar {
+  background: linear-gradient(135deg, #2563eb, #06b6d4, #10b981);
+}
+
+/* Vibrant colorful Hero Match Card */
+:root[data-theme='light'] .sapphire-hero {
+  color: #ffffff;
+  border: 1px solid rgba(37, 99, 235, 0.25);
+  background:
+    radial-gradient(circle at 85% 15%, rgba(16, 185, 129, 0.38), transparent 44%),
+    radial-gradient(circle at 12% 90%, rgba(251, 191, 36, 0.22), transparent 42%),
+    linear-gradient(135deg, #1d4ed8 0%, #2563eb 52%, #0284c7 100%);
+  box-shadow: 0 18px 40px rgba(37, 99, 235, 0.28);
+}
+
+:root[data-theme='light'] .sapphire-hero-meta,
+:root[data-theme='light'] .sapphire-team-name {
+  color: #eef6ff;
+}
+
+:root[data-theme='light'] .sapphire-overs {
+  color: #fde047;
+}
+
+:root[data-theme='light'] .sapphire-pill-pair {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.32);
+  backdrop-filter: blur(8px);
+}
+
+:root[data-theme='light'] .sapphire-pill-btn {
+  color: #ffffff;
+}
+
+:root[data-theme='light'] .sapphire-pill-btn:first-child {
+  border-right-color: rgba(255, 255, 255, 0.28);
+}
+
+:root[data-theme='light'] .sapphire-pill-btn:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* Vibrant Stadium Blueprint Card (light daylight card) */
+:root[data-theme='light'] .stadium-card {
+  background:
+    radial-gradient(circle at 50% 40%, rgba(14, 165, 233, 0.14), transparent 62%),
+    linear-gradient(180deg, #eff6ff 0%, #ffffff 100%);
+  border: 1px solid rgba(37, 99, 235, 0.18);
+  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.08);
+}
+
+:root[data-theme='light'] .stadium-lines {
+  border-color: rgba(37, 99, 235, 0.12);
+}
+
+:root[data-theme='light'] .stadium-title,
+:root[data-theme='light'] .stadium-foot strong {
+  color: #0f172a;
+}
+
+:root[data-theme='light'] .stadium-svg {
+  color: #2563eb;
+}
+
+/* Lush green cricket turf for Line-Ups */
+:root[data-theme='light'] .field-board {
+  background:
+    radial-gradient(circle at 50% 50%, #22c55e 0%, #16a34a 58%, #15803d 100%);
+  border: 2px solid #ffffff;
+  box-shadow: 0 12px 30px rgba(21, 128, 61, 0.28);
+}
+
+:root[data-theme='light'] .field-lines ellipse,
+:root[data-theme='light'] .field-lines rect,
+:root[data-theme='light'] .field-lines line {
+  stroke: rgba(255, 255, 255, 0.65);
+}
+
+:root[data-theme='light'] .field-lines rect {
+  fill: rgba(253, 230, 138, 0.45);
+}
+
+:root[data-theme='light'] .jersey-name {
+  background: rgba(15, 23, 42, 0.72);
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+/* Colorful Commentary, Badges & Underline Tabs */
+:root[data-theme='light'] .comm-text {
+  color: #1e293b;
+}
+
+:root[data-theme='light'] .comm-item.highlight {
+  background: rgba(37, 99, 235, 0.06);
+}
+
+:root[data-theme='light'] .comm-item.wicket-row {
+  background: rgba(244, 63, 94, 0.08);
+}
+
+:root[data-theme='light'] .underline-tab.active {
+  color: #1d4ed8;
+}
+
+:root[data-theme='light'] .ball-badge.dot {
+  background: #e2e8f0;
+  color: #334155;
+  border-color: #cbd5e1;
+}
+
+:root[data-theme='light'] .ball-badge.run {
+  background: #dbeafe;
+  color: #1e3a8a;
+  border-color: #93c5fd;
+}
+
+:root[data-theme='light'] .ball-badge.six {
+  color: #ffffff;
+}
+
+:root[data-theme='light'] .ball-badge.extra {
+  color: #ffffff;
+}
+
+:root[data-theme='light'] .stream-pill.live {
+  color: #1d4ed8;
+  background: rgba(37, 99, 235, 0.1);
+  border-color: rgba(37, 99, 235, 0.3);
+}
+
+:root[data-theme='light'] .match-status-tag.live {
+  color: #be123c;
+  background: rgba(244, 63, 94, 0.12);
+}
+
+:root[data-theme='light'] .match-status-tag.upcoming {
+  color: #1d4ed8;
+  background: rgba(37, 99, 235, 0.1);
+}
+
+:root[data-theme='light'] .match-status-tag.completed {
+  color: #047857;
+  background: rgba(16, 185, 129, 0.14);
+}
+
+:root[data-theme='light'] .role-pill.fan {
+  color: #1d4ed8;
+}
+
+/* Vibrant Predictor, Summary & Admin Heroes */
+:root[data-theme='light'] .predict-hero-card,
+:root[data-theme='light'] .admin-hero {
+  color: #ffffff;
+  border-color: rgba(37, 99, 235, 0.25);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(16, 185, 129, 0.36), transparent 48%),
+    linear-gradient(135deg, #2563eb 0%, #0284c7 100%);
+  box-shadow: 0 16px 36px rgba(37, 99, 235, 0.24);
+}
+
+:root[data-theme='light'] .predict-hero-card .page-subtitle,
+:root[data-theme='light'] .predict-hero-card .section-label,
+:root[data-theme='light'] .predict-hero-card .venue-line,
+:root[data-theme='light'] .admin-hero .page-subtitle {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+:root[data-theme='light'] .predict-hero-card .bucket-card {
+  background: rgba(255, 255, 255, 0.94);
+  color: #0f172a;
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+:root[data-theme='light'] .predict-hero-card .bucket-card.selected {
+  background: #fef08a;
+  border-color: #facc15;
+  color: #0f172a;
+}
+
+:root[data-theme='light'] .predict-hero-card .bucket-card.selected .bucket-range {
+  color: #1e3a8a;
+}
+
+:root[data-theme='light'] .predict-hero-card .empty-icon {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+:root[data-theme='light'] .predict-hero-card .empty-title,
+:root[data-theme='light'] .predict-hero-card .empty-desc {
+  color: #ffffff;
+}
+
+:root[data-theme='light'] .innings-summary-card {
+  color: #ffffff;
+  border-color: rgba(16, 185, 129, 0.35);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(251, 191, 36, 0.28), transparent 50%),
+    linear-gradient(135deg, #059669 0%, #0284c7 60%, #2563eb 100%);
+  box-shadow: 0 14px 30px rgba(5, 150, 105, 0.24);
+}
+
+:root[data-theme='light'] .summary-title,
+:root[data-theme='light'] .summary-lead,
+:root[data-theme='light'] .highlight-item {
+  color: #ffffff;
+}
+
+:root[data-theme='light'] .highlight-num {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: rgba(255, 255, 255, 0.5);
+  color: #ffffff;
+}
+
+:root[data-theme='light'] .innings-summary-card .pts-badge.win {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+/* Vibrant Podium, Chat, Auth & Alerts */
+:root[data-theme='light'] .podium-slot.rank-1 {
+  background: linear-gradient(180deg, #fef3c7 0%, #ffffff 100%);
+  border-color: #f59e0b;
+}
+
+:root[data-theme='light'] .podium-slot.rank-2 {
+  background: linear-gradient(180deg, #f1f5f9 0%, #ffffff 100%);
+}
+
+:root[data-theme='light'] .podium-slot.rank-3 {
+  background: linear-gradient(180deg, #ffedd5 0%, #ffffff 100%);
+}
+
+:root[data-theme='light'] .podium-pts,
+:root[data-theme='light'] .lb-score-val,
+:root[data-theme='light'] .stat-val,
+:root[data-theme='light'] .open-cta {
+  color: #2563eb;
+}
+
+:root[data-theme='light'] .bubble-row.mine .bubble {
+  background: linear-gradient(135deg, #2563eb, #0284c7);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+:root[data-theme='light'] .bubble-row.mine .bubble-meta,
+:root[data-theme='light'] .bubble-row.mine .bubble-time {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+:root[data-theme='light'] .alert-error {
+  color: #9f1239;
+}
+
+:root[data-theme='light'] .alert-success {
+  color: #065f46;
+}
+
+:root[data-theme='light'] .offline-banner {
+  color: #92400e;
+  background: #fef3c7;
+  border-color: #f59e0b;
+}
+
+:root[data-theme='light'] .pts-badge.win {
+  color: #047857;
+}
+
+:root[data-theme='light'] .pts-badge.pending {
+  color: #b45309;
+}
+
+:root[data-theme='light'] .auth-card {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.18), transparent 55%),
+    #ffffff;
+}
+
+:root[data-theme='light'] .seg-btn.active {
+  background: #ffffff;
+  color: #1d4ed8;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme='light'] .action-pill-link.alerts-on,
+:root[data-theme='light'] .voice-toggle-pill.active,
+:root[data-theme='light'] .voice-replay-btn {
+  color: #1d4ed8;
+}
+
+:root[data-theme='light'] .ask-q {
+  color: #1d4ed8;
+}
+
+:root[data-theme='light'] .stat-mini-val {
+  color: #1d4ed8;
+}
+
+:root[data-theme='light'] .profile-hero {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.2), transparent 60%),
+    #ffffff;
+}
+
+:root[data-theme='light'] .admin-strip-title {
+  color: #b45309;
+}
+
+:root[data-theme='light'] .btn-danger {
+  color: #be123c;
+}
+
+/* Theme toggle styling */
+.theme-toggle-btn {
+  color: var(--accent);
+}
+
+.menu-item-btn {
+  width: 100%;
+  border-left: none;
+  border-right: none;
+  border-top: none;
+  background: transparent;
+  text-align: left;
+}
+
+.theme-chip-label {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+:root[data-theme='dark'] .summary-title {
+  color: #93c5fd;
+}
+
+:root[data-theme='dark'] .sapphire-score,
+:root[data-theme='dark'] .sapphire-hero-series {
+  color: #f8fbff;
+}
+
+:root[data-theme='light'] .sapphire-score,
+:root[data-theme='light'] .sapphire-hero-series {
+  color: #ffffff;
+}
+
+:root[data-theme='light'] .welcome-screen {
+  color: #ffffff;
+  background:
+    radial-gradient(ellipse 95% 58% at 50% 34%, rgba(56, 189, 248, 0.7), rgba(37, 99, 235, 0.92) 55%, #0f2b75 100%);
+}
+
+:root[data-theme='light'] .welcome-cta {
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.95);
+  border-color: #ffffff;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+}
+
+:root[data-theme='light'] .btn-primary {
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.28);
+}
+
+:root[data-theme='light'] .btn-secondary {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+:root[data-theme='light'] .btn-secondary:hover:not(:disabled) {
+  background: #e2e8f0;
+}

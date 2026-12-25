@@ -222,3 +222,61 @@ export function fallbackAnswerFromFacts(question, facts) {
     source: 'stats',
   };
 }
+
+export function buildInningsSummaryFacts(match, allBalls, inningsNumber) {
+  const inningsBalls = allBalls.filter((b) => b.innings === inningsNumber);
+  const base = buildMatchFacts(
+    {
+      ...match,
+      innings: inningsNumber,
+      score: match.score,
+      legalBalls: match.legalBalls,
+    },
+    inningsBalls
+  );
+
+  const battingTeam =
+    inningsNumber === 2 ? match.teamB?.name : match.teamA?.name;
+  const runs = base.totals.totalRunsAllInnings;
+  const wickets = base.totals.totalWicketsAllInnings;
+  const legalBalls = base.totals.totalLegalBallsAllInnings;
+  const overs = `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`;
+  const runRate =
+    legalBalls > 0 ? Number(((runs * 6) / legalBalls).toFixed(2)) : 0;
+
+  const bestOver = [...base.oversBreakdown].sort((a, b) => b.runs - a.runs)[0] || null;
+
+  return {
+    innings: inningsNumber,
+    battingTeam: battingTeam || `Team ${inningsNumber}`,
+    runs,
+    wickets,
+    overs,
+    runRate,
+    fours: base.totals.fours,
+    sixes: base.totals.sixes,
+    extras: base.totals.extrasRuns,
+    topScorer: base.topScorer,
+    topWicketTaker: base.topWicketTaker,
+    bestOver,
+    target: match.target ?? null,
+    status: match.status,
+  };
+}
+
+export function fallbackInningsSummary(facts) {
+  const summary = `${facts.battingTeam} posted ${facts.runs}/${facts.wickets} in ${facts.overs} overs at ${facts.runRate} runs per over.`;
+  const highlights = [
+    facts.topScorer
+      ? `${facts.topScorer.name} top-scored with ${facts.topScorer.runs} off ${facts.topScorer.ballsFaced} balls.`
+      : `Innings finished at ${facts.runs}/${facts.wickets}.`,
+    facts.topWicketTaker
+      ? `${facts.topWicketTaker.name} led the attack with ${facts.topWicketTaker.wickets} wicket${facts.topWicketTaker.wickets === 1 ? '' : 's'}.`
+      : `Bowling side kept extras to ${facts.extras}.`,
+    facts.bestOver
+      ? `Most productive over: Over ${facts.bestOver.overNumber} (${facts.bestOver.runs} runs, ${facts.fours} fours & ${facts.sixes} sixes total).`
+      : `Boundaries tally: ${facts.fours} fours and ${facts.sixes} sixes.`,
+  ];
+
+  return { summary, highlights, source: 'stats' };
+}

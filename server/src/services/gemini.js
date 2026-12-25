@@ -203,3 +203,54 @@ export async function answerMatchQuestion(question, facts, fallbackFn) {
     return fallbackFn(question, facts);
   }
 }
+
+export async function generateInningsSummary(facts, fallbackFn) {
+  const ai = getClient();
+  if (!ai) {
+    return fallbackFn(facts);
+  }
+
+  const prompt = [
+    'You are a crisp cricket broadcast analyst writing an end-of-innings summary.',
+    'STRICT RULE: Use ONLY the numbers, players, and events in the JSON data below. NEVER invent facts.',
+    'Write 1 concise summary sentence (max 28 words) and EXACTLY 3 short punchy highlight bullets (max 14 words each).',
+    'Respond ONLY with JSON: {"summary": "...", "highlights": ["...", "...", "..."]}.',
+    `Innings data JSON: ${JSON.stringify(facts)}`,
+  ].join('\n');
+
+  try {
+    const response = await withTimeout(
+      ai.models.generateContent({
+        model: GEMINI_MODEL,
+        contents: prompt,
+        config: {
+          temperature: 0.4,
+          maxOutputTokens: 220,
+          responseMimeType: 'application/json',
+        },
+      }),
+      GEMINI_TIMEOUT_MS
+    );
+
+    const parsed = JSON.parse((response?.text || '').trim());
+    const highlights = Array.isArray(parsed?.highlights)
+      ? parsed.highlights
+          .filter((h) => typeof h === 'string' && h.trim())
+          .map((h) => h.trim())
+          .slice(0, 3)
+      : [];
+
+    if (typeof parsed?.summary === 'string' && parsed.summary.trim() && highlights.length === 3) {
+      return {
+        summary: parsed.summary.trim(),
+        highlights,
+        source: 'ai',
+      };
+    }
+
+    return fallbackFn(facts);
+  } catch (err) {
+    console.warn(`[gemini] Innings summary fallback used: ${err.message}`);
+    return fallbackFn(facts);
+  }
+}

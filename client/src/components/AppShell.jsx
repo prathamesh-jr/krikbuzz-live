@@ -4,12 +4,15 @@ import { TeamFlag } from './TeamFlag.jsx';
 import {
   IconBack,
   IconHome,
+  IconMoon,
   IconRadio,
   IconShield,
   IconStar,
+  IconSun,
   IconTarget,
   IconTrophy,
   IconUser,
+  IconWifiOff,
 } from './Icons.jsx';
 
 export function AppShell({
@@ -21,8 +24,11 @@ export function AppShell({
   backTo,
   wsStatus,
   user,
+  theme = 'light',
+  onToggleTheme,
   isFavorite,
   onToggleFavorite,
+  isOnline = true,
   children,
   noBottomPad = false,
 }) {
@@ -145,6 +151,16 @@ export function AppShell({
         </nav>
 
         <div className="top-bar-right">
+          <button
+            type="button"
+            className="icon-btn theme-toggle-btn"
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+            onClick={onToggleTheme}
+          >
+            {theme === 'dark' ? <IconSun size={18} /> : <IconMoon size={18} />}
+          </button>
+
           {isMatch && activeMatch ? (
             <button
               type="button"
@@ -184,6 +200,12 @@ export function AppShell({
         className={`page-container ${noBottomPad ? 'no-bottom-pad' : ''}`}
         tabIndex={-1}
       >
+        {!isOnline && (
+          <div className="offline-banner" role="status" aria-live="polite">
+            <IconWifiOff size={15} />
+            <span>Offline mode — showing your cached scorecard</span>
+          </div>
+        )}
         {children}
       </main>
 

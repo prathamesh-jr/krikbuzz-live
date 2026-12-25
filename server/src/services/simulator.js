@@ -9,7 +9,11 @@ import {
   broadcastCommentary,
   broadcastEvent,
 } from '../ws/hub.js';
-import { generateBallCommentary } from './gemini.js';
+import { generateBallCommentary, generateInningsSummary } from './gemini.js';
+import {
+  buildInningsSummaryFacts,
+  fallbackInningsSummary,
+} from './matchStats.js';
 
 const SIM_INTERVAL_MS = 3000;
 
@@ -237,6 +241,50 @@ function enrichBallCommentaryAsync(matchId, ballObj, matchSnapshot) {
     });
 }
 
+function generateAndPersistInningsSummaryAsync(matchId, inningsNumber) {
+  (async () => {
+    const [matchDoc, balls] = await Promise.all([
+      Match.findOne({ matchId }).lean(),
+      Ball.find({ matchId }).sort({ seq: 1 }).lean(),
+    ]);
+    if (!matchDoc) return;
+
+    const facts = buildInningsSummaryFacts(matchDoc, balls, inningsNumber);
+    const aiResult = await generateInningsSummary(facts, fallbackInningsSummary);
+
+    const entry = {
+      innings: inningsNumber,
+      battingTeam: facts.battingTeam,
+      runs: facts.runs,
+      wickets: facts.wickets,
+      overs: facts.overs,
+      summary: aiResult.summary,
+      highlights: aiResult.highlights,
+      source: aiResult.source,
+      createdAt: new Date(),
+    };
+
+    await Match.updateOne(
+      { matchId },
+      { $pull: { inningsSummaries: { innings: inningsNumber } } }
+    );
+    await Match.updateOne(
+      { matchId },
+      { $push: { inningsSummaries: entry } }
+    );
+
+    broadcastEvent(matchId, {
+      type: 'innings_summary',
+      matchId,
+      summary: entry,
+    });
+  })().catch((err) => {
+    console.warn(
+      `[gemini] Innings summary error for ${matchId} inn ${inningsNumber}: ${err.message}`
+    );
+  });
+}
+
 async function generateAndPersistBall(matchId) {
   const match = await Match.findOne({ matchId });
   if (!match) {
@@ -316,11 +364,13 @@ async function generateAndPersistBall(matchId) {
     overSummary = await scoreOverPredictions(matchId, innings, over);
   }
 
+  let endedInnings = null;
   const maxBalls = match.oversLimit * 6;
   if (
     match.innings === 1 &&
     (match.legalBalls >= maxBalls || match.score.wickets >= 10)
   ) {
+    endedInnings = 1;
     match.target = match.score.runs + 1;
     match.innings = 2;
     match.legalBalls = 0;
@@ -331,6 +381,7 @@ async function generateAndPersistBall(matchId) {
       match.legalBalls >= maxBalls ||
       match.score.wickets >= 10)
   ) {
+    endedInnings = 2;
     match.status = 'completed';
     stopSimulator(matchId);
   }
@@ -349,6 +400,10 @@ async function generateAndPersistBall(matchId) {
       over,
       ...overSummary,
     });
+  }
+
+  if (endedInnings !== null) {
+    generateAndPersistInningsSummaryAsync(matchId, endedInnings);
   }
 
   // Generate AI commentary strictly from ball data in the background

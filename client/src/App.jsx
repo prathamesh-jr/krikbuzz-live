@@ -7,6 +7,10 @@ import {
 } from './api.js';
 import { RouterProvider, matchPath, useRouter } from './router.jsx';
 import { useMatchStream } from './hooks/useMatchStream.js';
+import {
+  requestWicketAlertPermission,
+  showWicketNotification,
+} from './utils/notifications.js';
 import { AppShell } from './components/AppShell.jsx';
 import { HomePage } from './pages/HomePage.jsx';
 import { MatchPage } from './pages/MatchPage.jsx';
@@ -19,6 +23,38 @@ import { ProfilePage } from './pages/ProfilePage.jsx';
 import { WelcomePage } from './pages/WelcomePage.jsx';
 
 const FAV_KEY = 'krikbuzz_favorites';
+const ALERTS_KEY = 'krikbuzz_wicket_alerts';
+const THEME_KEY = 'krikbuzz_theme';
+const CACHE_MATCHES_KEY = 'krikbuzz_cached_matches';
+
+function loadTheme() {
+  try {
+    return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
+  } catch {
+    return 'light';
+  }
+}
+
+function loadCachedMatches() {
+  try {
+    const raw = localStorage.getItem(CACHE_MATCHES_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function loadCachedBalls(matchId) {
+  if (!matchId) return [];
+  try {
+    const raw = localStorage.getItem(`krikbuzz_cached_balls_${matchId}`);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 function loadFavorites() {
   try {
@@ -30,14 +66,27 @@ function loadFavorites() {
   }
 }
 
+function loadAlertsEnabled() {
+  try {
+    return localStorage.getItem(ALERTS_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
 function AppContent() {
   const { pathname } = useRouter();
   const route = matchPath(pathname);
 
   const [auth, setAuth] = useState(() => getStoredAuth());
+  const [theme, setTheme] = useState(() => loadTheme());
   const [favorites, setFavorites] = useState(() => loadFavorites());
-  const [matches, setMatches] = useState([]);
-  const [loadingMatches, setLoadingMatches] = useState(true);
+  const [alertsEnabled, setAlertsEnabled] = useState(() => loadAlertsEnabled());
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
+  const [matches, setMatches] = useState(() => loadCachedMatches());
+  const [loadingMatches, setLoadingMatches] = useState(() => loadCachedMatches().length === 0);
   const [loadError, setLoadError] = useState('');
 
   const [selectedMatchId, setSelectedMatchId] = useState('');
@@ -45,6 +94,23 @@ function AppContent() {
   const [predictions, setPredictions] = useState([]);
   const [leaderboard, setLeaderboard] = useState([]);
   const [chatMessages, setChatMessages] = useState([]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch {
+      // Ignore storage quota errors
+    }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) {
+      meta.setAttribute('content', theme === 'dark' ? '#070d1b' : '#2563eb');
+    }
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
 
   const toggleFavorite = useCallback((matchId) => {
     setFavorites((prev) => {
@@ -58,6 +124,32 @@ function AppContent() {
       }
       return next;
     });
+  }, []);
+
+  const toggleWicketAlerts = useCallback(async () => {
+    if (alertsEnabled) {
+      setAlertsEnabled(false);
+      localStorage.setItem(ALERTS_KEY, 'false');
+      return { ok: true, enabled: false };
+    }
+    const perm = await requestWicketAlertPermission();
+    if (perm === 'granted') {
+      setAlertsEnabled(true);
+      localStorage.setItem(ALERTS_KEY, 'true');
+      return { ok: true, enabled: true };
+    }
+    return { ok: false, enabled: false, permission: perm };
+  }, [alertsEnabled]);
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
   }, []);
 
   useEffect(() => {
@@ -75,6 +167,11 @@ function AppContent() {
       const data = await apiRequest('/api/matches');
       const list = Array.isArray(data.matches) ? data.matches : [];
       setMatches(list);
+      try {
+        localStorage.setItem(CACHE_MATCHES_KEY, JSON.stringify(list));
+      } catch {
+        // Ignore storage quota errors
+      }
       setLoadError('');
       setSelectedMatchId((prev) => {
         if (prev && list.some((m) => m.matchId === prev)) return prev;
@@ -82,7 +179,13 @@ function AppContent() {
         return demo ? demo.matchId : list[0]?.matchId || '';
       });
     } catch (err) {
-      setLoadError(err.message || 'Unable to connect to server.');
+      const cached = loadCachedMatches();
+      if (cached.length > 0 && !navigator.onLine) {
+        setMatches(cached);
+        setLoadError('');
+      } else {
+        setLoadError(err.message || 'Unable to connect to server.');
+      }
     } finally {
       setLoadingMatches(false);
     }
@@ -132,7 +235,7 @@ function AppContent() {
   }, [fetchMatches]);
 
   useEffect(() => {
-    setBalls([]);
+    setBalls(loadCachedBalls(activeMatchId));
     setPredictions([]);
     setLeaderboard([]);
     setChatMessages([]);
@@ -148,6 +251,14 @@ function AppContent() {
       if (prev.some((b) => b.seq === incoming.seq)) return prev;
       const next = [...prev, incoming];
       next.sort((a, b) => a.seq - b.seq);
+      try {
+        localStorage.setItem(
+          `krikbuzz_cached_balls_${incoming.matchId}`,
+          JSON.stringify(next.slice(-120))
+        );
+      } catch {
+        // Ignore storage quota errors
+      }
       return next;
     });
   }, []);
@@ -178,10 +289,21 @@ function AppContent() {
     [fetchLeaderboard, fetchPredictions]
   );
 
+  const activeMatchRef = useRef(null);
+  activeMatchRef.current = activeMatch;
+
   const handleWsBall = useCallback(
     (ball) => {
       mergeBall(ball);
       scheduleMatchesRefresh();
+
+      // Only trigger push notification for fresh live wickets (never historical replay)
+      if (alertsEnabled && ball.isWicket) {
+        const createdMs = ball.createdAt ? Date.parse(ball.createdAt) : Date.now();
+        if (Number.isFinite(createdMs) && Date.now() - createdMs < 20_000) {
+          showWicketNotification(activeMatchRef.current, ball);
+        }
+      }
 
       const isLegal =
         ball.extras?.type !== 'wide' && ball.extras?.type !== 'noball';
@@ -189,7 +311,14 @@ function AppContent() {
         scheduleScoresRefresh(activeMatchId, Boolean(auth.token));
       }
     },
-    [mergeBall, scheduleMatchesRefresh, scheduleScoresRefresh, activeMatchId, auth.token]
+    [
+      mergeBall,
+      scheduleMatchesRefresh,
+      scheduleScoresRefresh,
+      alertsEnabled,
+      activeMatchId,
+      auth.token,
+    ]
   );
 
   const handleWsChat = useCallback((msg) => {
@@ -212,11 +341,30 @@ function AppContent() {
     scheduleScoresRefresh(activeMatchId, Boolean(auth.token));
   }, [scheduleScoresRefresh, activeMatchId, auth.token]);
 
+  const handleWsInningsSummary = useCallback((msg) => {
+    if (!msg?.summary || !msg.matchId) return;
+    setMatches((prev) =>
+      prev.map((m) => {
+        if (m.matchId !== msg.matchId) return m;
+        const others = (m.inningsSummaries || []).filter(
+          (s) => s.innings !== msg.summary.innings
+        );
+        return {
+          ...m,
+          inningsSummaries: [...others, msg.summary].sort(
+            (a, b) => a.innings - b.innings
+          ),
+        };
+      })
+    );
+  }, []);
+
   const { status: wsStatus } = useMatchStream(activeMatchId, {
     onBall: handleWsBall,
     onChat: handleWsChat,
     onCommentary: handleWsCommentary,
     onLeaderboardUpdate: handleWsLeaderboardUpdate,
+    onInningsSummary: handleWsInningsSummary,
   });
 
   const handleAuthSuccess = (token, user) => {
@@ -292,6 +440,8 @@ function AppContent() {
         leaderboard={leaderboard}
         chatMessages={chatMessages}
         user={auth.user}
+        alertsEnabled={alertsEnabled}
+        onToggleAlerts={toggleWicketAlerts}
       />
     );
   } else if (route.name === 'predict') {
@@ -349,6 +499,8 @@ function AppContent() {
         user={auth.user}
         predictions={predictions}
         activeMatchId={activeMatchId}
+        theme={theme}
+        onToggleTheme={toggleTheme}
         onLogout={handleLogout}
       />
     );
@@ -364,8 +516,11 @@ function AppContent() {
       backTo={backTo}
       wsStatus={wsStatus}
       user={auth.user}
+      theme={theme}
+      onToggleTheme={toggleTheme}
       isFavorite={activeMatch ? favorites.includes(activeMatch.matchId) : false}
       onToggleFavorite={toggleFavorite}
+      isOnline={isOnline}
       noBottomPad={route.name === 'chat'}
     >
       {view}

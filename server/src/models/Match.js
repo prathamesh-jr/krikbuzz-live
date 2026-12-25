@@ -18,6 +18,21 @@ const scoreSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const inningsSummarySchema = new mongoose.Schema(
+  {
+    innings: { type: Number, required: true, min: 1 },
+    battingTeam: { type: String, default: '' },
+    runs: { type: Number, required: true, min: 0 },
+    wickets: { type: Number, required: true, min: 0 },
+    overs: { type: String, default: '0.0' },
+    summary: { type: String, required: true },
+    highlights: { type: [String], default: [] },
+    source: { type: String, enum: ['ai', 'stats'], default: 'stats' },
+    createdAt: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
 const matchSchema = new mongoose.Schema(
   {
     matchId: {
@@ -72,6 +87,10 @@ const matchSchema = new mongoose.Schema(
     score: {
       type: scoreSchema,
       default: () => ({}),
+    },
+    inningsSummaries: {
+      type: [inningsSummarySchema],
+      default: [],
     },
   },
   { timestamps: true }

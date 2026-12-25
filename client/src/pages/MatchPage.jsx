@@ -9,6 +9,7 @@ import {
 import { AskMatchPanel } from '../components/AskMatchPanel.jsx';
 import { getBallBadge } from '../utils/cricket.js';
 import {
+  IconBell,
   IconChat,
   IconChevronRight,
   IconShield,
@@ -25,10 +26,13 @@ export function MatchPage({
   leaderboard,
   chatMessages,
   user,
+  alertsEnabled,
+  onToggleAlerts,
 }) {
   const [tab, setTab] = useState('live');
   const [lineupTeam, setLineupTeam] = useState('A');
   const [flash, setFlash] = useState(null);
+  const [alertNotice, setAlertNotice] = useState('');
 
   const latestBall = balls.length > 0 ? balls[balls.length - 1] : null;
 
@@ -149,10 +153,63 @@ export function MatchPage({
           <Link to={`/matches/${match.matchId}/chat`} className="action-pill-link">
             <IconChat size={15} /> Fan Chat
           </Link>
-          <Link to="/leaderboard" className="action-pill-link">
-            <IconTrophy size={15} /> Ranks
-          </Link>
+          <button
+            type="button"
+            className={`action-pill-link ${alertsEnabled ? 'alerts-on' : ''}`}
+            aria-pressed={alertsEnabled}
+            onClick={async () => {
+              const res = await onToggleAlerts?.();
+              if (!res) return;
+              if (res.enabled) {
+                setAlertNotice('Wicket push notifications enabled!');
+              } else if (res.ok) {
+                setAlertNotice('Wicket alerts turned off.');
+              } else if (res.permission === 'denied') {
+                setAlertNotice('Notifications blocked in browser settings.');
+              } else {
+                setAlertNotice('Notifications are not supported in this browser.');
+              }
+              setTimeout(() => setAlertNotice(''), 3200);
+            }}
+          >
+            <IconBell size={15} /> {alertsEnabled ? 'Alerts On' : 'Wicket Alerts'}
+          </button>
         </div>
+
+        {alertNotice && (
+          <div className="alert alert-success" role="status" aria-live="polite">
+            {alertNotice}
+          </div>
+        )}
+
+        {/* G2: AI Innings Summary Card with 3 highlights */}
+        {Array.isArray(match.inningsSummaries) && match.inningsSummaries.length > 0 && (
+          <section className="innings-summary-stack" aria-label="AI innings summaries">
+            {match.inningsSummaries.map((item) => (
+              <article key={item.innings} className="innings-summary-card">
+                <div className="hero-top">
+                  <span className="comm-head-title summary-title">
+                    <IconSparkles size={14} /> Innings {item.innings} AI Summary
+                  </span>
+                  <span className="pts-badge win tabular" style={{ fontSize: 11, padding: '3px 9px' }}>
+                    {item.runs}/{item.wickets} ({item.overs} ov)
+                  </span>
+                </div>
+                <p className="summary-lead">{item.summary}</p>
+                {Array.isArray(item.highlights) && item.highlights.length > 0 && (
+                  <ol className="highlight-list">
+                    {item.highlights.slice(0, 3).map((hl, i) => (
+                      <li key={i} className="highlight-item">
+                        <span className="highlight-num">{i + 1}</span>
+                        <span>{hl}</span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+              </article>
+            ))}
+          </section>
+        )}
 
         {user?.role === 'admin' && (
           <div className="admin-strip">
@@ -377,7 +434,7 @@ export function MatchPage({
                     border: '1px solid var(--border)',
                   }}
                 >
-                  <div style={{ fontSize: 11, fontWeight: 700, color: '#60a5fa' }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--accent)' }}>
                     {m.username}
                   </div>
                   <div style={{ fontSize: 13, marginTop: 2 }}>{m.text}</div>

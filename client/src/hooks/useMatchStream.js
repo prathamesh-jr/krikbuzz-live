@@ -5,7 +5,7 @@ const MAX_BACKOFF_MS = 10000;
 
 export function useMatchStream(
   matchId,
-  { onBall, onChat, onCommentary, onLeaderboardUpdate } = {}
+  { onBall, onChat, onCommentary, onLeaderboardUpdate, onInningsSummary } = {}
 ) {
   const [status, setStatus] = useState('offline');
   const lastSeqRef = useRef(0);
@@ -13,11 +13,13 @@ export function useMatchStream(
   const onChatRef = useRef(onChat);
   const onCommentaryRef = useRef(onCommentary);
   const onLeaderboardRef = useRef(onLeaderboardUpdate);
+  const onSummaryRef = useRef(onInningsSummary);
 
   onBallRef.current = onBall;
   onChatRef.current = onChat;
   onCommentaryRef.current = onCommentary;
   onLeaderboardRef.current = onLeaderboardUpdate;
+  onSummaryRef.current = onInningsSummary;
 
   useEffect(() => {
     lastSeqRef.current = 0;
@@ -65,6 +67,8 @@ export function useMatchStream(
             onCommentaryRef.current?.(msg);
           } else if (msg?.type === 'leaderboard_update') {
             onLeaderboardRef.current?.(msg);
+          } else if (msg?.type === 'innings_summary') {
+            onSummaryRef.current?.(msg);
           }
         } catch {
           // Ignore malformed WS frames

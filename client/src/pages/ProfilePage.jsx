@@ -3,12 +3,21 @@ import { getInitials } from '../utils/cricket.js';
 import {
   IconChevronRight,
   IconLogOut,
+  IconMoon,
   IconShield,
+  IconSun,
   IconTarget,
   IconTrophy,
 } from '../components/Icons.jsx';
 
-export function ProfilePage({ user, predictions, activeMatchId, onLogout }) {
+export function ProfilePage({
+  user,
+  predictions,
+  activeMatchId,
+  theme = 'light',
+  onToggleTheme,
+  onLogout,
+}) {
   const { navigate } = useRouter();
 
   if (!user) {
@@ -81,6 +90,24 @@ export function ProfilePage({ user, predictions, activeMatchId, onLogout }) {
             <IconChevronRight size={18} style={{ color: 'var(--text-muted)' }} />
           </Link>
         )}
+
+        <button
+          type="button"
+          className="menu-item menu-item-btn"
+          onClick={onToggleTheme}
+        >
+          <span className="menu-item-left">
+            {theme === 'dark' ? (
+              <IconSun size={18} style={{ color: 'var(--amber)' }} />
+            ) : (
+              <IconMoon size={18} style={{ color: 'var(--accent)' }} />
+            )}
+            Appearance
+          </span>
+          <span className="theme-chip-label">
+            {theme === 'dark' ? 'Dark → Light' : 'Light → Dark'}
+          </span>
+        </button>
       </div>
 
       <button

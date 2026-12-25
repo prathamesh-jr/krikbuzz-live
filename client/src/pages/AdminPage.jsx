@@ -148,7 +148,7 @@ export function AdminPage({
               <div style={{ fontFamily: 'var(--font-display)', fontSize: 38, fontWeight: 800, lineHeight: 0.95 }} className="tabular">
                 {selectedMatch.score?.runs ?? 0}/{selectedMatch.score?.wickets ?? 0}
               </div>
-              <div style={{ fontSize: 12, color: '#93c5fd', fontWeight: 700, marginTop: 4 }} className="tabular">
+              <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.88)', fontWeight: 700, marginTop: 4 }} className="tabular">
                 {selectedMatch.score?.overs ?? 0}.{selectedMatch.score?.balls ?? 0} ov
               </div>
             </div>
