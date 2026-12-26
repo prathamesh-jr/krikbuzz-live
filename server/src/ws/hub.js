@@ -1,5 +1,6 @@
 import { WebSocket, WebSocketServer } from 'ws';
 import Ball from '../models/Ball.js';
+import Match from '../models/Match.js';
 
 const rooms = new Map();
 let wss = null;
@@ -123,10 +124,19 @@ export function initWsHub(httpServer) {
     ws.on('error', cleanup);
 
     try {
-      const missed = await Ball.find({
+      const replayQuery = {
         matchId,
         seq: { $gt: since },
-      })
+      };
+      // When opening a fresh view (since=0), only replay balls from the current match round
+      if (since === 0) {
+        const matchDoc = await Match.findOne({ matchId }).select('round').lean();
+        if (matchDoc?.round) {
+          replayQuery.round = matchDoc.round;
+        }
+      }
+
+      const missed = await Ball.find(replayQuery)
         .sort({ seq: 1 })
         .lean();
 

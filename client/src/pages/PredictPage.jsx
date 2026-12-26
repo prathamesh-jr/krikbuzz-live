@@ -6,10 +6,9 @@ import { TeamFlag } from '../components/TeamFlag.jsx';
 import { IconCheck, IconClock, IconLock, IconTarget } from '../components/Icons.jsx';
 
 const BUCKETS = [
-  { id: '0-5', hint: 'Tight bowling' },
-  { id: '6-10', hint: 'Balanced over' },
-  { id: '11-15', hint: 'Big hitting' },
-  { id: '16+', hint: 'Carnage!' },
+  { id: '0-5', hint: 'Tight over' },
+  { id: '6-10', hint: 'Balanced' },
+  { id: '11+', hint: 'Big over!' },
 ];
 
 export function PredictPage({
@@ -74,7 +73,7 @@ export function PredictPage({
               {match.teamA?.shortName} vs
               <TeamFlag shortName={match.teamB?.shortName} size="sm" />
               {match.teamB?.shortName} •{' '}
-              <strong style={{ color: '#fde047' }}>+10 exact • +3 next</strong>
+              <strong className="predict-bonus-text">+10 exact • +3 next</strong>
             </p>
           </div>
           {user && (
@@ -108,7 +107,7 @@ export function PredictPage({
               </span>
             </div>
 
-            <div className="bucket-cards">
+            <div className="bucket-cards bucket-cards-three">
               {BUCKETS.map((b) => (
                 <button
                   key={b.id}

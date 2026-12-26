@@ -29,6 +29,12 @@ const ballSchema = new mongoose.Schema(
       required: true,
       min: 1,
     },
+    round: {
+      type: Number,
+      default: 1,
+      min: 1,
+      index: true,
+    },
     innings: {
       type: Number,
       required: true,

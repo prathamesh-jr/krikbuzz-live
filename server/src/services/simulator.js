@@ -18,8 +18,32 @@ import {
 const SIM_INTERVAL_MS = 3000;
 
 const TEAM_LINEUPS = {
-  IND: ['R. Sharma', 'S. Gill', 'V. Kohli', 'S. Yadav', 'H. Pandya', 'R. Jadeja', 'J. Bumrah'],
-  AUS: ['T. Head', 'D. Warner', 'M. Marsh', 'G. Maxwell', 'M. Stoinis', 'P. Cummins', 'M. Starc'],
+  IND: [
+    'R. Sharma',
+    'S. Gill',
+    'V. Kohli',
+    'S. Yadav',
+    'R. Pant',
+    'H. Pandya',
+    'R. Jadeja',
+    'A. Patel',
+    'K. Yadav',
+    'M. Siraj',
+    'J. Bumrah',
+  ],
+  AUS: [
+    'T. Head',
+    'D. Warner',
+    'M. Marsh',
+    'S. Smith',
+    'G. Maxwell',
+    'M. Stoinis',
+    'J. Inglis',
+    'P. Cummins',
+    'M. Starc',
+    'A. Zampa',
+    'J. Hazlewood',
+  ],
 };
 
 const FALLBACK_BATTERS = ['Opener A', 'Opener B', 'No. 3 Batter', 'Middle Order', 'Finisher'];
@@ -182,8 +206,8 @@ function createHttpError(statusCode, message) {
   return err;
 }
 
-async function scoreOverPredictions(matchId, innings, over) {
-  const overBalls = await Ball.find({ matchId, innings, over })
+async function scoreOverPredictions(matchId, round, innings, over) {
+  const overBalls = await Ball.find({ matchId, round, innings, over })
     .select('runs extras')
     .lean();
 
@@ -241,13 +265,13 @@ function enrichBallCommentaryAsync(matchId, ballObj, matchSnapshot) {
     });
 }
 
-function generateAndPersistInningsSummaryAsync(matchId, inningsNumber) {
+function generateAndPersistInningsSummaryAsync(matchId, round, inningsNumber) {
   (async () => {
     const [matchDoc, balls] = await Promise.all([
       Match.findOne({ matchId }).lean(),
-      Ball.find({ matchId }).sort({ seq: 1 }).lean(),
+      Ball.find({ matchId, round, innings: inningsNumber }).sort({ seq: 1 }).lean(),
     ]);
-    if (!matchDoc) return;
+    if (!matchDoc || balls.length === 0) return;
 
     const facts = buildInningsSummaryFacts(matchDoc, balls, inningsNumber);
     const aiResult = await generateInningsSummary(facts, fallbackInningsSummary);
@@ -264,29 +288,36 @@ function generateAndPersistInningsSummaryAsync(matchId, inningsNumber) {
       createdAt: new Date(),
     };
 
+    // Only persist if match is still in the same round so stale loops never overwrite fresh ones
+    if ((matchDoc.round || 1) !== round) return;
+
     await Match.updateOne(
-      { matchId },
+      { matchId, round },
       { $pull: { inningsSummaries: { innings: inningsNumber } } }
     );
     await Match.updateOne(
-      { matchId },
+      { matchId, round },
       { $push: { inningsSummaries: entry } }
     );
 
     broadcastEvent(matchId, {
       type: 'innings_summary',
       matchId,
+      round,
       summary: entry,
     });
   })().catch((err) => {
     console.warn(
-      `[gemini] Innings summary error for ${matchId} inn ${inningsNumber}: ${err.message}`
+      `[gemini] Innings summary error for ${matchId} r${round} inn ${inningsNumber}: ${err.message}`
     );
   });
 }
 
 async function generateAndPersistBall(matchId) {
-  const match = await Match.findOne({ matchId });
+  const [match, lastBall] = await Promise.all([
+    Match.findOne({ matchId }),
+    Ball.findOne({ matchId }).sort({ seq: -1 }).select('seq').lean(),
+  ]);
   if (!match) {
     throw createHttpError(404, `Match '${matchId}' not found.`);
   }
@@ -296,13 +327,10 @@ async function generateAndPersistBall(matchId) {
     throw createHttpError(409, `Match '${matchId}' is already completed.`);
   }
 
-  const lastBall = await Ball.findOne({ matchId })
-    .sort({ seq: -1 })
-    .select('seq')
-    .lean();
   const seq = (lastBall?.seq ?? 0) + 1;
 
   const prevLegalBalls = match.legalBalls ?? 0;
+  const round = match.round || 1;
   const innings = match.innings;
   const over = Math.floor(prevLegalBalls / 6);
   const ballInOver = (prevLegalBalls % 6) + 1;
@@ -329,6 +357,7 @@ async function generateAndPersistBall(matchId) {
   const ballDraft = {
     matchId,
     seq,
+    round,
     innings,
     over,
     ballInOver,
@@ -340,8 +369,6 @@ async function generateAndPersistBall(matchId) {
     bowler,
     commentary: delivery.commentary,
   };
-
-  const ballDoc = await Ball.create(ballDraft);
 
   if (match.status === 'upcoming') {
     match.status = 'live';
@@ -358,13 +385,9 @@ async function generateAndPersistBall(matchId) {
   match.score.overs = Math.floor(match.legalBalls / 6);
   match.score.balls = match.legalBalls % 6;
 
-  let overSummary = null;
   const overCompleted = delivery.isLegal && match.legalBalls % 6 === 0;
-  if (overCompleted) {
-    overSummary = await scoreOverPredictions(matchId, innings, over);
-  }
-
   let endedInnings = null;
+  let loopedDemo = false;
   const maxBalls = match.oversLimit * 6;
   if (
     match.innings === 1 &&
@@ -382,11 +405,29 @@ async function generateAndPersistBall(matchId) {
       match.score.wickets >= 10)
   ) {
     endedInnings = 2;
-    match.status = 'completed';
-    stopSimulator(matchId);
+    if (matchId === 'demo') {
+      // Keep the demo match always live and looping forever while keeping seq monotonic
+      loopedDemo = true;
+      match.status = 'live';
+      match.round = round + 1;
+      match.innings = 1;
+      match.target = null;
+      match.legalBalls = 0;
+      match.score = { runs: 0, wickets: 0, overs: 0, balls: 0 };
+      match.inningsSummaries = [];
+    } else {
+      match.status = 'completed';
+      stopSimulator(matchId);
+    }
   }
 
-  await match.save();
+  // Persist ball & updated match concurrently to minimize end-to-end delivery latency
+  const [ballDoc] = await Promise.all([Ball.create(ballDraft), match.save()]);
+
+  let overSummary = null;
+  if (overCompleted) {
+    overSummary = await scoreOverPredictions(matchId, round, innings, over);
+  }
 
   const ballObj = ballDoc.toObject();
   // Broadcast immediately so AI commentary NEVER blocks the live feed (<1s fan-out)
@@ -396,6 +437,7 @@ async function generateAndPersistBall(matchId) {
     broadcastEvent(matchId, {
       type: 'leaderboard_update',
       matchId,
+      round,
       innings,
       over,
       ...overSummary,
@@ -403,7 +445,16 @@ async function generateAndPersistBall(matchId) {
   }
 
   if (endedInnings !== null) {
-    generateAndPersistInningsSummaryAsync(matchId, endedInnings);
+    generateAndPersistInningsSummaryAsync(matchId, round, endedInnings);
+  }
+
+  if (loopedDemo) {
+    broadcastEvent(matchId, {
+      type: 'match_loop',
+      matchId,
+      round: match.round,
+      message: 'Demo match completed — starting a fresh match loop!',
+    });
   }
 
   // Generate AI commentary strictly from ball data in the background

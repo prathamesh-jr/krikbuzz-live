@@ -7,10 +7,14 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
+    "test": "node --test tests/*.test.js",
+    "test:load": "node scripts/loadtest-50ws.js",
     "verify": "node scripts/verify.js",
     "verify:live": "node scripts/verify-phase2-3.js",
     "verify:phase4": "node scripts/verify-phase4.js",
-    "verify:m": "node scripts/verify-m1-m7.js"
+    "verify:m": "node scripts/verify-m1-m7.js",
+    "seed:users": "node scripts/seed-test-users.js",
+    "reset:demo": "node scripts/reset-demo.js"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",

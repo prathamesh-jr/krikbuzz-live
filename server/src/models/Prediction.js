@@ -1,12 +1,11 @@
 import mongoose from 'mongoose';
 
-export const PREDICTION_BUCKETS = ['0-5', '6-10', '11-15', '16+'];
+export const PREDICTION_BUCKETS = ['0-5', '6-10', '11+'];
 
 export function runsToBucket(totalRuns) {
   if (totalRuns <= 5) return '0-5';
   if (totalRuns <= 10) return '6-10';
-  if (totalRuns <= 15) return '11-15';
-  return '16+';
+  return '11+';
 }
 
 export function getPredictionPoints(predictedBucket, winningBucket) {

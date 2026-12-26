@@ -5,9 +5,10 @@ import { connectDB } from './config/db.js';
 import { seedDemoMatch } from './config/seed.js';
 import { createApp } from './app.js';
 import { closeWsHub, initWsHub } from './ws/hub.js';
-import { stopAllSimulators } from './services/simulator.js';
+import { startSimulator, stopAllSimulators } from './services/simulator.js';
 
 const PORT = Number(process.env.PORT) || 5000;
+const AUTO_SIM_DEMO = process.env.AUTO_SIM_DEMO !== 'false';
 
 async function start() {
   await connectDB();
@@ -19,6 +20,10 @@ async function start() {
 
   server.listen(PORT, () => {
     console.log(`[server] Listening on http://localhost:${PORT} (ws on /ws)`);
+    if (AUTO_SIM_DEMO) {
+      startSimulator('demo');
+      console.log("[simulator] Always-live 'demo' match simulator started (1 ball / 3s, looping).");
+    }
   });
 
   const shutdown = (signal) => {

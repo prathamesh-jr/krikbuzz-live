@@ -39,41 +39,96 @@ export function StadiumBlueprint({ venue = 'Cricket Stadium', oversLimit = 20, t
 }
 
 const DEFAULT_LINEUPS = {
-  IND: ['R. Sharma', 'S. Gill', 'V. Kohli', 'S. Yadav', 'H. Pandya', 'R. Jadeja', 'J. Bumrah'],
-  AUS: ['T. Head', 'D. Warner', 'M. Marsh', 'G. Maxwell', 'M. Stoinis', 'P. Cummins', 'M. Starc'],
+  IND: [
+    'R. Sharma',
+    'S. Gill',
+    'V. Kohli',
+    'S. Yadav',
+    'R. Pant',
+    'H. Pandya',
+    'R. Jadeja',
+    'A. Patel',
+    'K. Yadav',
+    'M. Siraj',
+    'J. Bumrah',
+  ],
+  AUS: [
+    'T. Head',
+    'D. Warner',
+    'M. Marsh',
+    'S. Smith',
+    'G. Maxwell',
+    'M. Stoinis',
+    'J. Inglis',
+    'P. Cummins',
+    'M. Starc',
+    'A. Zampa',
+    'J. Hazlewood',
+  ],
 };
 
+// 11 symmetric positions keeping the central pitch strip clear
 const FIELD_POSITIONS = [
-  { x: 50, y: 17, num: '1', role: 'OPN' },
-  { x: 24, y: 31, num: '2', role: 'OPN' },
-  { x: 76, y: 31, num: '3', role: 'BAT' },
-  { x: 50, y: 49, num: '4', role: 'STR' },
-  { x: 22, y: 61, num: '5', role: 'AR' },
-  { x: 78, y: 61, num: '6', role: 'AR' },
-  { x: 50, y: 80, num: '7', role: 'BWL' },
+  { x: 50, y: 11, num: '1' },
+  { x: 22, y: 21, num: '2' },
+  { x: 78, y: 21, num: '3' },
+  { x: 13, y: 40, num: '4' },
+  { x: 87, y: 40, num: '5' },
+  { x: 30, y: 52, num: '6' },
+  { x: 70, y: 52, num: '7' },
+  { x: 15, y: 69, num: '8' },
+  { x: 85, y: 69, num: '9' },
+  { x: 33, y: 86, num: '10' },
+  { x: 67, y: 86, num: '11' },
 ];
 
 export function CricketFieldLineup({ teamShort = 'IND', teamName = 'XI' }) {
   const code = teamShort.toUpperCase();
   const players =
-    DEFAULT_LINEUPS[code] || [
-      `${code} Opener 1`,
-      `${code} Opener 2`,
-      `${code} No. 3`,
-      `${code} Captain`,
-      `${code} All-Rounder`,
-      `${code} Finisher`,
-      `${code} Lead Bowler`,
-    ];
+    DEFAULT_LINEUPS[code] ||
+    Array.from({ length: 11 }, (_, i) => `${code} Player ${i + 1}`);
 
   return (
-    <div className="field-board" aria-label={`${teamName} playing lineup`}>
-      <svg className="field-lines" viewBox="0 0 320 260" fill="none" aria-hidden="true">
-        <ellipse cx="160" cy="130" rx="148" ry="118" stroke="rgba(148,179,255,0.22)" strokeWidth="1.5" />
-        <ellipse cx="160" cy="130" rx="92" ry="74" stroke="rgba(148,179,255,0.18)" strokeWidth="1.2" strokeDasharray="5 5" />
-        <rect x="145" y="102" width="30" height="56" rx="3" fill="rgba(255,255,255,0.06)" stroke="rgba(148,179,255,0.28)" strokeWidth="1.2" />
-        <line x1="149" y1="112" x2="171" y2="112" stroke="rgba(255,255,255,0.35)" strokeWidth="1.2" />
-        <line x1="149" y1="148" x2="171" y2="148" stroke="rgba(255,255,255,0.35)" strokeWidth="1.2" />
+    <div className="field-board field-board-xi" aria-label={`${teamName} playing XI`}>
+      <svg className="field-lines" viewBox="0 0 340 340" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true">
+        {/* Alternating mowed grass stripes */}
+        <g className="grass-stripes">
+          <rect x="0" y="0" width="34" height="340" className="stripe-a" />
+          <rect x="34" y="0" width="34" height="340" className="stripe-b" />
+          <rect x="68" y="0" width="34" height="340" className="stripe-a" />
+          <rect x="102" y="0" width="34" height="340" className="stripe-b" />
+          <rect x="136" y="0" width="34" height="340" className="stripe-a" />
+          <rect x="170" y="0" width="34" height="340" className="stripe-b" />
+          <rect x="204" y="0" width="34" height="340" className="stripe-a" />
+          <rect x="238" y="0" width="34" height="340" className="stripe-b" />
+          <rect x="272" y="0" width="34" height="340" className="stripe-a" />
+          <rect x="306" y="0" width="34" height="340" className="stripe-b" />
+        </g>
+
+        {/* Outer circular boundary & inner 30-yard circle */}
+        <circle cx="170" cy="170" r="158" className="boundary-ring" strokeWidth="2.4" />
+        <circle cx="170" cy="170" r="102" className="inner-ring" strokeWidth="1.3" strokeDasharray="5 5" />
+
+        {/* Central clay pitch strip */}
+        <rect x="150" y="106" width="40" height="128" rx="2" className="pitch-clay" />
+
+        {/* Top end creases (popping, bowling, return) */}
+        <line x1="142" y1="118" x2="198" y2="118" className="pitch-crease" strokeWidth="1.4" />
+        <line x1="150" y1="106" x2="190" y2="106" className="pitch-crease" strokeWidth="1.4" />
+        <line x1="156" y1="88" x2="156" y2="118" className="pitch-crease" strokeWidth="1.4" />
+        <line x1="184" y1="88" x2="184" y2="118" className="pitch-crease" strokeWidth="1.4" />
+        <circle cx="166" cy="108" r="1.4" className="stump-dot" />
+        <circle cx="170" cy="108" r="1.4" className="stump-dot" />
+        <circle cx="174" cy="108" r="1.4" className="stump-dot" />
+
+        {/* Bottom end creases (popping, bowling, return) */}
+        <line x1="142" y1="222" x2="198" y2="222" className="pitch-crease" strokeWidth="1.4" />
+        <line x1="150" y1="234" x2="190" y2="234" className="pitch-crease" strokeWidth="1.4" />
+        <line x1="156" y1="222" x2="156" y2="252" className="pitch-crease" strokeWidth="1.4" />
+        <line x1="184" y1="222" x2="184" y2="252" className="pitch-crease" strokeWidth="1.4" />
+        <circle cx="166" cy="232" r="1.4" className="stump-dot" />
+        <circle cx="170" cy="232" r="1.4" className="stump-dot" />
+        <circle cx="174" cy="232" r="1.4" className="stump-dot" />
       </svg>
 
       {FIELD_POSITIONS.map((pos, idx) => (

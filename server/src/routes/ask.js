@@ -29,7 +29,8 @@ router.post('/:id/ask', async (req, res, next) => {
       return res.status(404).json({ error: `Match '${matchId}' not found.` });
     }
 
-    const balls = await Ball.find({ matchId }).sort({ seq: 1 }).lean();
+    const round = match.round || 1;
+    const balls = await Ball.find({ matchId, round }).sort({ seq: 1 }).lean();
     const facts = buildMatchFacts(match, balls);
 
     if (balls.length === 0) {

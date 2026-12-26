@@ -45,14 +45,32 @@ function loadCachedMatches() {
   }
 }
 
-function loadCachedBalls(matchId) {
+function loadCachedBalls(matchId, round = null) {
   if (!matchId) return [];
   try {
     const raw = localStorage.getItem(`krikbuzz_cached_balls_${matchId}`);
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      // Legacy cache format without round tag — discard when round is known
+      return round !== null ? [] : parsed;
+    }
+    if (round !== null && parsed.round !== round) return [];
+    return Array.isArray(parsed.balls) ? parsed.balls : [];
   } catch {
     return [];
+  }
+}
+
+function saveCachedBalls(matchId, round, ballsList) {
+  if (!matchId) return;
+  try {
+    localStorage.setItem(
+      `krikbuzz_cached_balls_${matchId}`,
+      JSON.stringify({ round: round || 1, balls: ballsList.slice(-120) })
+    );
+  } catch {
+    // Ignore storage quota errors
   }
 }
 
@@ -104,7 +122,7 @@ function AppContent() {
     }
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', theme === 'dark' ? '#070d1b' : '#2563eb');
+      meta.setAttribute('content', theme === 'dark' ? '#070d1b' : '#7bdff2');
     }
   }, [theme]);
 
@@ -234,8 +252,12 @@ function AppContent() {
     fetchMatches();
   }, [fetchMatches]);
 
+  const activeMatchRound = activeMatch?.round || 1;
+  const activeMatchRoundRef = useRef(activeMatchRound);
+  activeMatchRoundRef.current = activeMatchRound;
+
   useEffect(() => {
-    setBalls(loadCachedBalls(activeMatchId));
+    setBalls(loadCachedBalls(activeMatchId, activeMatchRound));
     setPredictions([]);
     setLeaderboard([]);
     setChatMessages([]);
@@ -247,18 +269,41 @@ function AppContent() {
   }, [activeMatchId, auth.token, fetchLeaderboard, fetchChat, fetchPredictions]);
 
   const mergeBall = useCallback((incoming) => {
+    const incomingRound = incoming.round || 1;
     setBalls((prev) => {
-      if (prev.some((b) => b.seq === incoming.seq)) return prev;
+      // If a newer match round started, clear stale previous-round deliveries
+      const hasOlderRound = prev.some((b) => (b.round || 1) < incomingRound);
+      if (hasOlderRound) {
+        const next = [incoming];
+        saveCachedBalls(incoming.matchId, incomingRound, next);
+        return next;
+      }
+
+      // If this ball is from an older round than what we already display, skip it
+      if (prev.some((b) => (b.round || 1) > incomingRound)) {
+        return prev;
+      }
+
+      const existingIdx = prev.findIndex((b) => b.seq === incoming.seq);
+      if (existingIdx !== -1) {
+        const existing = prev[existingIdx];
+        // Update if incoming is newer (e.g. after a DB reset or AI commentary enrichment)
+        if (
+          existing.commentary === incoming.commentary &&
+          existing.over === incoming.over &&
+          existing.ballInOver === incoming.ballInOver
+        ) {
+          return prev;
+        }
+        const next = [...prev];
+        next[existingIdx] = incoming;
+        saveCachedBalls(incoming.matchId, incomingRound, next);
+        return next;
+      }
+
       const next = [...prev, incoming];
       next.sort((a, b) => a.seq - b.seq);
-      try {
-        localStorage.setItem(
-          `krikbuzz_cached_balls_${incoming.matchId}`,
-          JSON.stringify(next.slice(-120))
-        );
-      } catch {
-        // Ignore storage quota errors
-      }
+      saveCachedBalls(incoming.matchId, incomingRound, next);
       return next;
     });
   }, []);
@@ -359,12 +404,41 @@ function AppContent() {
     );
   }, []);
 
+  const handleWsMatchLoop = useCallback((msg) => {
+    if (!msg?.matchId) return;
+    setMatches((prev) =>
+      prev.map((m) =>
+        m.matchId === msg.matchId
+          ? {
+              ...m,
+              round: msg.round || (m.round || 1) + 1,
+              innings: 1,
+              target: null,
+              legalBalls: 0,
+              status: 'live',
+              score: { runs: 0, wickets: 0, overs: 0, balls: 0 },
+              inningsSummaries: [],
+            }
+          : m
+      )
+    );
+    if (msg.matchId === activeMatchId) {
+      setBalls([]);
+      try {
+        localStorage.removeItem(`krikbuzz_cached_balls_${msg.matchId}`);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, [activeMatchId]);
+
   const { status: wsStatus } = useMatchStream(activeMatchId, {
     onBall: handleWsBall,
     onChat: handleWsChat,
     onCommentary: handleWsCommentary,
     onLeaderboardUpdate: handleWsLeaderboardUpdate,
     onInningsSummary: handleWsInningsSummary,
+    onMatchLoop: handleWsMatchLoop,
   });
 
   const handleAuthSuccess = (token, user) => {

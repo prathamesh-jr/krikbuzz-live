@@ -74,6 +74,11 @@ const matchSchema = new mongoose.Schema(
       default: 1,
       min: 1,
     },
+    round: {
+      type: Number,
+      default: 1,
+      min: 1,
+    },
     legalBalls: {
       type: Number,
       default: 0,

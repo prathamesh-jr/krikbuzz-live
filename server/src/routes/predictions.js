@@ -56,7 +56,8 @@ router.post('/:id/predictions', authenticate, async (req, res, next) => {
         .json({ error: 'Target over has already passed.' });
     }
 
-    const overStarted = await Ball.exists({ matchId, innings, over });
+    const round = match.round || 1;
+    const overStarted = await Ball.exists({ matchId, round, innings, over });
     if (overStarted) {
       return res
         .status(400)

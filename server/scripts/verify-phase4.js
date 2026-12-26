@@ -179,7 +179,7 @@ async function main() {
         const latePred = await reqJson(`/api/matches/${TEMP_MATCH_ID}/predictions`, {
           method: 'POST',
           headers: adminHeaders,
-          body: JSON.stringify({ innings: 1, over: 0, bucket: '11-15' }),
+          body: JSON.stringify({ innings: 1, over: 0, bucket: '11+' }),
         });
         assert.equal(latePred.status, 400, 'Expected 400 predicting started over');
         console.log('[verify:phase4] Started-over prediction rejected (400) OK');
