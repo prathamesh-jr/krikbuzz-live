@@ -4,9 +4,11 @@ A real-time, mobile-first cricket match centre with AI commentary, grounded matc
 
 - **Live App (Frontend):** https://krikbuzz-live-webapp.vercel.app/
 - **Live Match Center (`demo`):** https://krikbuzz-live-webapp.vercel.app/matches/demo
-- **Live API (Backend):** https://krikbuzz-live-m4p5.onrender.com ([`/api/health`](https://krikbuzz-live-m4p5.onrender.com/api/health))
-- **Live WebSocket:** `wss://krikbuzz-live-m4p5.onrender.com/ws?matchId=demo&since=0`
+- **Live API Base URL (Backend):** https://krikbuzz-live-m4p5.onrender.com (Health check: [`/api/health`](https://krikbuzz-live-m4p5.onrender.com/api/health))
+- **Live WebSocket Endpoint:** `wss://krikbuzz-live-m4p5.onrender.com/ws?matchId=demo&since=0` *(connect via client, `wscat`, or automated tests — not a browser page)*
 - **Architecture, diagrams & trade-offs:** see [ARCHITECTURE.md](./ARCHITECTURE.md)
+
+> **Note:** Render's free tier sleeps after 15 minutes of inactivity — the first request after idle takes ~30–50s to wake up.
 
 ---
 

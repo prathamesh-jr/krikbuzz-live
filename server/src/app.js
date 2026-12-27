@@ -14,6 +14,16 @@ export function createApp() {
   app.use(cors());
   app.use(express.json());
 
+  app.get('/', (_req, res) => {
+    res.status(200).json({
+      service: 'krikbuzz-live-api',
+      status: 'ok',
+      health: '/api/health',
+      matches: '/api/matches',
+      ws: '/ws?matchId=demo&since=0',
+    });
+  });
+
   app.use('/api/health', healthRouter);
   app.use('/api/auth', authRouter);
   app.use('/api/matches', matchesRouter);
