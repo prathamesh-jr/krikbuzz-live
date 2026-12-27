@@ -3550,3 +3550,97 @@ body {
   background: #f2b5d4;
   color: #831843;
 }
+
+/* ---------- Mobile Responsive Safeguards (320px–520px) ---------- */
+html,
+body {
+  overflow-x: hidden;
+}
+
+.sapphire-team,
+.sapphire-score-box {
+  min-width: 0;
+}
+
+.sapphire-matchup {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 8px;
+}
+
+.sapphire-score {
+  font-size: clamp(24px, 7vw, 42px);
+  white-space: nowrap;
+}
+
+.sapphire-matchup .team-flag {
+  width: clamp(44px, 12.5vw, 64px) !important;
+  height: clamp(44px, 12.5vw, 64px) !important;
+}
+
+.sapphire-team-name {
+  font-size: clamp(11px, 3.2vw, 13px);
+  line-height: 1.2;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+
+.header-score-pill {
+  gap: 6px;
+  padding: 4px 10px;
+  max-width: 100%;
+}
+
+.header-score-text {
+  font-size: clamp(15px, 4.4vw, 20px);
+}
+
+@media (max-width: 480px) {
+  .sapphire-hero {
+    padding: 16px 12px 14px;
+    gap: 12px;
+  }
+
+  .sapphire-actions {
+    gap: 8px;
+  }
+
+  .sapphire-pill-btn {
+    padding: 9px 4px;
+    font-size: 11px;
+    gap: 4px;
+  }
+
+  .fixture-row {
+    grid-template-columns: 52px minmax(0, 1fr) 38px;
+    gap: 8px;
+    padding: 11px 10px;
+  }
+
+  .fixture-score {
+    font-size: 16px;
+  }
+
+  .top-bar {
+    padding: 0 10px;
+    gap: 6px;
+  }
+
+  .brand-name {
+    font-size: 18px;
+  }
+}
+
+@media (max-width: 360px) {
+  .sapphire-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .sapphire-score {
+    font-size: 22px;
+  }
+
+  .sapphire-matchup .team-flag {
+    width: 40px !important;
+    height: 40px !important;
+  }
+}
