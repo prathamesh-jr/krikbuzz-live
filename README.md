@@ -2,9 +2,11 @@
 
 A real-time, mobile-first cricket match centre with AI commentary, grounded match Q&A, over predictions, live leaderboard, moderated fan chat, offline PWA scorecard, wicket push notifications, and voice "Ask the match".
 
+- **Live App (Frontend):** https://krikbuzz-live-webapp.vercel.app/
+- **Live Match Center (`demo`):** https://krikbuzz-live-webapp.vercel.app/matches/demo
+- **Live API (Backend):** https://krikbuzz-live-m4p5.onrender.com ([`/api/health`](https://krikbuzz-live-m4p5.onrender.com/api/health))
+- **Live WebSocket:** `wss://krikbuzz-live-m4p5.onrender.com/ws?matchId=demo&since=0`
 - **Architecture, diagrams & trade-offs:** see [ARCHITECTURE.md](./ARCHITECTURE.md)
-- **Live Frontend:** *(add your Vercel URL after deploying)*
-- **Live Backend / WS:** *(add your Render URL after deploying)*
 
 ---
 
