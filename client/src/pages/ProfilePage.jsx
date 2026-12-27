@@ -115,7 +115,7 @@ export function ProfilePage({
         className="btn btn-danger btn-block"
         onClick={() => {
           onLogout();
-          navigate('/');
+          navigate('/matches');
         }}
       >
         <IconLogOut size={17} /> Sign Out

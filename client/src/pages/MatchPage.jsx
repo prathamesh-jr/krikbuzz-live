@@ -56,7 +56,7 @@ export function MatchPage({
           {error || (loading ? 'Connecting to the live center...' : 'This match ID does not exist.')}
         </p>
         {!loading && (
-          <Link to="/" className="btn btn-primary btn-sm">
+          <Link to="/matches" className="btn btn-primary btn-sm">
             Back to Matches
           </Link>
         )}

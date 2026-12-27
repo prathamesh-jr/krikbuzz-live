@@ -87,7 +87,7 @@ export function AppShell({
               <IconBack size={20} />
             </button>
           ) : (
-            <Link to="/" className="brand-link">
+            <Link to="/matches" className="brand-link">
               <span className="brand-badge">KB</span>
               <span className="brand-wordmark">
                 <span className="brand-name">Krikbuzz</span>
@@ -119,7 +119,7 @@ export function AppShell({
         )}
 
         <nav className="desktop-nav" aria-label="Primary navigation">
-          <Link to="/" className={`desktop-nav-link ${isHome ? 'active' : ''}`}>
+          <Link to="/matches" className={`desktop-nav-link ${isHome ? 'active' : ''}`}>
             <IconHome size={16} /> Matches
           </Link>
           <Link
@@ -210,7 +210,7 @@ export function AppShell({
       </main>
 
       <nav className="bottom-nav" aria-label="Mobile navigation">
-        <Link to="/" className={`bottom-nav-item ${isHome ? 'active' : ''}`}>
+        <Link to="/matches" className={`bottom-nav-item ${isHome ? 'active' : ''}`}>
           <IconHome size={20} />
           <span>Watch</span>
         </Link>

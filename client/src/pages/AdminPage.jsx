@@ -36,7 +36,7 @@ export function AdminPage({
           <p className="empty-desc">
             Sign in with an admin account to control the ball-by-ball simulator.
           </p>
-          <Link to={user ? '/' : '/auth'} className="btn btn-primary">
+          <Link to={user ? '/matches' : '/auth'} className="btn btn-primary">
             {user ? 'Back to Matches' : 'Sign In'}
           </Link>
         </div>

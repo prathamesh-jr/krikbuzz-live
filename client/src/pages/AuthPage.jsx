@@ -25,7 +25,7 @@ export function AuthPage({ initialMode = 'login', onAuthSuccess }) {
         body: JSON.stringify(payload),
       });
       onAuthSuccess(data.token, data.user);
-      navigate('/', { replace: true });
+      navigate('/matches', { replace: true });
     } catch (err) {
       setError(err.message || 'Authentication failed.');
     } finally {

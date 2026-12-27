@@ -22,7 +22,7 @@ export function WelcomePage() {
           as it happens on the pitch.
         </p>
 
-        <Link to="/" className="welcome-cta">
+        <Link to="/matches" className="welcome-cta">
           <span className="welcome-cta-icon">
             <IconRadio size={20} />
           </span>

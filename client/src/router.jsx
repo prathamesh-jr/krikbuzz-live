@@ -50,11 +50,11 @@ export function useRouter() {
 export function matchPath(pathname) {
   const clean = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
 
-  if (clean === '/' || clean === '/matches') {
-    return { name: 'home', params: {} };
-  }
-  if (clean === '/welcome') {
+  if (clean === '/' || clean === '/welcome') {
     return { name: 'welcome', params: {} };
+  }
+  if (clean === '/matches') {
+    return { name: 'home', params: {} };
   }
   if (clean === '/leaderboard') {
     return { name: 'leaderboard', params: {} };

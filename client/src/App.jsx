@@ -477,7 +477,7 @@ function AppContent() {
   let backTo = null;
 
   if (route.name === 'match') {
-    backTo = '/';
+    backTo = '/matches';
   } else if (route.name === 'predict') {
     pageTitle = 'Predict Over';
     pageSub = activeMatch
